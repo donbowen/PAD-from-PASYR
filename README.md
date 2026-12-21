@@ -15,6 +15,9 @@ Read identifiers such as `appno_doc_num` and `grant_doc_num` as text.
 | `assignment_conveyance` | conveyance type, employer-assignment flag | [csv.zip](https://github.com/donbowen/PAD-from-PASYR/releases/download/2026.04-dropin/assignment_conveyance.csv.zip) · [dta.zip](https://github.com/donbowen/PAD-from-PASYR/releases/download/2026.04-dropin/assignment_conveyance.dta.zip) · [parquet](https://github.com/donbowen/PAD-from-PASYR/releases/download/2026.04-dropin/assignment_conveyance.parquet) |
 | `documentid_admin` | application / patent number checks | [csv.zip](https://github.com/donbowen/PAD-from-PASYR/releases/download/2026.04-dropin/documentid_admin.csv.zip) · [dta.zip](https://github.com/donbowen/PAD-from-PASYR/releases/download/2026.04-dropin/documentid_admin.dta.zip) · [parquet](https://github.com/donbowen/PAD-from-PASYR/releases/download/2026.04-dropin/documentid_admin.parquet) |
 
+
+**Usage statistics:** [Release download timeline and CSV history](download-stats/README.md) (updated daily).
+
 ---
 
 This repository rebuilds the USPTO **Patent Assignment Dataset (PAD)** from the USPTO's *Annual

@@ -1,0 +1,43 @@
+name: Track release downloads
+
+on:
+  schedule:
+    - cron: '23 5 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/release-downloads.yml'
+      - 'code/track_release_downloads.py'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-download-history
+  cancel-in-progress: false
+
+jobs:
+  snapshot:
+    # Keep scheduled/manual writes on the default branch.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Capture GitHub release downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 code/track_release_downloads.py
+      - name: Save history
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add download-stats/assets.csv download-stats/timeline.csv download-stats/periods.csv download-stats/downloads.svg
+          if ! git diff --cached --quiet; then
+            git commit -m "Record release download snapshot"
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi
