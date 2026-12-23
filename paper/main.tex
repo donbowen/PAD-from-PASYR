@@ -622,7 +622,8 @@ one before:
   \item Each candidate firm is given a timeline: its Compustat coverage, deletion date and
   reason, IPO date, and the control acquisitions and spin-offs recorded in SDC.
   \item A large language model (Anthropic's Claude Sonnet~5.5, or Haiku~5.5 for small parties)
-  examines each entity with two or more sales. It sees the entity's spellings, address, and sales
+  examines every firm with five or more sales, and those with two to four for which there is a candidate
+  firm or conflicting evidence. To limit cost, it was not asked about most other small parties. It sees the entity's spellings, address, and sales
   by year and side, along with up to seven candidate firms and their timelines. For each period it
   answers that a candidate owned the party, that some other listed firm did, that the party was not
   listed, or that it cannot tell, and it gives dates, a confidence level, and a reason. A
@@ -663,7 +664,7 @@ Overall, \shSideListed{} of party-sides are LISTED, \shSideNotListed{} are NOT\_
 \shTxListedSeller{} have a listed seller, and \shTxBoth{} have both.
 
 Users should not treat UNRESOLVED as NOT\_LISTED. Most UNRESOLVED party-sides are names that appear
-in a single sale, which the model was not asked about. In a labeled sample, about two-thirds of
+in only a few sales, which the model was not asked about. In a labeled sample, about two-thirds of
 them were private and about one in ten belonged to a listed firm. Coverage is lowest in the 1980s
 and in 2025 (Figure~\ref{fig:linkstatus}), when single-sale names are most common. In addition, the
 patent-based starting link ends with 2020 grants, so firms that first appear later depend on the
