@@ -56,19 +56,115 @@ def link(name: str) -> str:
     raise FileNotFoundError(f'{name}.csv(.zip) not in {LINK_DIR}')
 
 
+# ---- one gvkey per firm -----------------------------------------------------------------------
+# The link sometimes gives one company two gvkeys, which makes its internal transfers look like
+# sales and splits its trades. sales_link() corrects this; the release files are not changed.
+#
+# Second Compustat records (pro forma, pre-FASB 94, or discontinued) with no financials of their own
+# in the years they are used, and the company's main record.
+MAIN_RECORD = {
+    '020357': '005047',  # General Electric (see also the British GEC below)
+    '020355': '005073',  # General Motors
+    '002405': '001932',  # British American Tobacco
+    '186555': '064480',  # Rovi / TiVo Corp
+    '023361': '027845',  # Actavis / Allergan plc
+    '024189': '010443',  # Tenneco
+    '179892': '063892',  # National Oilwell Varco
+    '163116': '063892',  # National Oilwell Varco
+    '024144': '005492',  # Harris / L3Harris
+    '020952': '001246',  # Alco Standard / IKON
+    '179120': '012886',  # News Corp (the pre-2013 company) / Twenty-First Century Fox
+    '162370': '015803',  # QLT / Novelion
+    '020363': '001408',  # American Brands / Fortune Brands / Beam
+    '164273': '015855',  # Symantec / Gen Digital
+    '187337': '029830',  # Rock-Tenn / WestRock
+    '162727': '003504',  # Cooper Companies
+    '024632': '015172',  # Fiat
+    '165682': '012540',  # Adobe
+    '020578': '004641',  # Figgie International / Scott Technologies
+    '020367': '005342',  # Dial Corp (AZ) / Viad / MoneyGram
+    '176984': '007241',  # CVS
+    '145439': '011781',  # PanCanadian / Encana / Ovintiv
+    '017458': '006682',  # Leucadia / Jefferies
+    '179126': '028853',  # Arris
+}
+# 148709 (Hewlett-Packard, pro forma) is left alone: its only party is HP Intellectual Corp., a
+# Black & Decker household-products unit, not Hewlett-Packard.
+
+# Pairs of gvkeys that both have financials but are one company, or a parent and a majority-owned
+# subsidiary with its own listing. Used only to flag transfers within a group.
+SAME_GROUP = [
+    ('101410', '210418'),  # ABB
+    ('012233', '119053'),  # Genzyme
+    ('062671', '002271'),  # Blount
+    ('010846', '010845'),  # Unilever
+    ('019565', '017535'),  # Rio Tinto
+    ('010006', '008618'),  # Pittway
+    ('124556', '151016'),  # Dade Behring
+    ('021438', '160681'),  # Hyster-Yale
+    ('003620', '003619'),  # Crown Cork & Seal / Crown Holdings
+    ('175689', '001762'),  # Armstrong World Industries / Armstrong Holdings
+    ('013934', '100049'),  # Hoechst Celanese / Hoechst
+    ('326765', '019349'),  # Siemens Healthineers / Siemens
+    ('100516', '018729'),  # Kyowa Kirin / Kirin
+]
+
+
+def british_gec(long):
+    """Parties the link gives GE's 020357 that belong to Britain's General Electric Company plc
+    (GEC, later Marconi), which is not in Compustat."""
+    return long.gvkey.eq('020357') & ((long.record_dt < '2000-01-01')
+                                      | long.pad_name.fillna('').str.startswith('MARCONI'))
+
+
+def one_gvkey(long):
+    """pad_transactions_long (pandas, all text) with one gvkey per firm."""
+    d, name, gec = long.copy(), long.pad_name.fillna(''), british_gec(long)
+    d.loc[gec, 'status'] = 'NOT_LISTED'
+    d.loc[gec, ['gvkey', 'gvkey_uo']] = None
+    # 004060 is Dow Chemical until the 2017 merger. E. I. du Pont and its units belong to 004087.
+    dupont = (name.str.contains(r'DU ?PONT|PIONEER HI|DANISCO') & ~name.str.contains(r'\bDOW\b')
+              & (d.record_dt < '2017-09-01'))
+    for c in ('gvkey', 'gvkey_uo'):
+        d.loc[dupont & d[c].eq('004060'), c] = '004087'
+        d[c] = d[c].replace(MAIN_RECORD)
+    return d
+
+
+def sales_link(correct: bool = True):
+    """pad_transactions_gvkey (polars) with its gvkeys rebuilt from the party-level file."""
+    import pandas as pd
+    import polars as pl
+    tx = pd.read_csv(link('pad_transactions_gvkey'), dtype=str)
+    lg = pd.read_csv(link('pad_transactions_long'), dtype=str)
+    gec = lg[british_gec(lg)]
+    tx['gec'] = (tx.rf_id.isin(gec.rf_id[gec.side == 'ee'])
+                 & tx.rf_id.isin(gec.rf_id[gec.side == 'or']))
+    if correct:
+        lg = one_gvkey(lg)
+    for c in ('gvkey', 'gvkey_uo'):
+        d = lg.loc[lg.status.eq('LISTED') & lg[c].notna(), ['rf_id', 'side', c]].drop_duplicates()
+        s = d.sort_values(c).groupby(['rf_id', 'side'])[c].agg('|'.join).unstack()
+        for side in ('ee', 'or'):
+            tx[f'{c}_{side}'] = tx.rf_id.map(s[side])
+    return pl.from_pandas(tx)
+
+
 def within_group():
-    """Polars flag for pad_transactions_gvkey: a transfer inside one corporate group, not a sale.
+    """Polars flag for sales_link(): a transfer inside one corporate group, not a sale.
 
     True if some buyer and some seller share a gvkey or an ultimate-owner gvkey on the recording
-    date. Both sides must be LISTED, so transfers inside private groups, and those the link gets
-    wrong, are not caught. The release files keep these rows; 03 and 04 drop them.
+    date, are a SAME_GROUP pair, or are both British GEC. Otherwise both sides must be LISTED, so
+    transfers inside private groups are not caught. The release files keep these rows; 03 and 04 drop them.
     """
     import polars as pl
+    parent = dict(SAME_GROUP)
 
     def shared(a: str, b: str):
-        return (pl.col(a).str.split('|').list.set_intersection(pl.col(b).str.split('|'))
-                .list.len() > 0).fill_null(False)
-    return shared('gvkey_ee', 'gvkey_or') | shared('gvkey_uo_ee', 'gvkey_uo_or')
+        ids = [pl.col(c).str.split('|').list.eval(pl.element().replace(parent)) for c in (a, b)]
+        return (ids[0].list.set_intersection(ids[1]).list.len() > 0).fill_null(False)
+    return (shared('gvkey_ee', 'gvkey_or') | shared('gvkey_uo_ee', 'gvkey_uo_or')
+            | pl.col('gec'))
 
 
 # ---- figure style: static PDF, one axis, thin marks, recessive grid ------------------------

@@ -23,7 +23,7 @@ import pandas as pd
 import polars as pl
 
 from common import (C, COMPUSTAT, DATA, FIRST_YEAR, KPSS, LAST_YEAR, TAB, Numbers, fig, label_ends,
-                    link, save, utility_grants, within_group)
+                    sales_link, save, utility_grants, within_group)
 
 N = Numbers('firms')
 Y0, Y1 = FIRST_YEAR, LAST_YEAR
@@ -39,7 +39,7 @@ N.add('nFirmYears', len(cs))
 N.add('nFirms', cs['gvkey'].n_unique())
 
 # ---- firm-year activity from the gvkey link ----------------------------------------------------
-tx = pl.from_pandas(pd.read_csv(link('pad_transactions_gvkey'), dtype=str)).with_columns(
+tx = sales_link().with_columns(
     pl.col('rf_id').cast(pl.Int64), pl.col('record_dt').str.to_date().dt.year()
     .cast(pl.Int32).alias('year'))
 pats = pl.read_parquet(os.path.join(DATA, '_sale_patents.parquet'))   # from 03_link.py

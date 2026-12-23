@@ -67,7 +67,7 @@ Code and documentation: \padrepo\\[4pt]
 \nSales{} recorded patent transfers (1980--2025) to Compustat firms, and the transfers themselves at
 the transaction and party level:\\
 \linkrelease\\
-Code and documentation: \linkrepo{} \emph{(forthcoming)}
+Code and documentation: \linkrepo{}
 \end{minipage}}
 \end{center}
 
@@ -563,12 +563,15 @@ patents.
 \paragraph{Transfers within a corporate group.} The name filter removes an internal transfer only when
 the two names are similar enough. The link identifies others: transfers in which a buyer and a seller
 belong to the same firm on the recording date. In nearly all of them the two sides carry the same
-gvkey, because the link assigns a subsidiary the gvkey of the firm that owns it. In a few, the gvkeys
-differ but the ultimate owner is the same. These \nWithin{} transfers are \shTxIntra{} of recordings
-and \shPatsWithin{} of the patents conveyed. They are not sales, and we exclude them from every
-statistic on sales in the rest of this report, except where we compare our sample with that of
-\citet{bowen2016patent}. They remain in the released files, where a user can
-remove them by the same rule. Statistics about the link itself, including Table~\ref{tab:linksource} and
+gvkey, because the link assigns a subsidiary the gvkey of the firm that owns it. In the rest, the
+gvkeys differ but the company or its ultimate owner is the same. Compustat has more than one record for
+some companies, such as a pro forma record, and the link sometimes uses more than one of them.
+We therefore give each such company a single gvkey before we look for within-group transfers or count
+a firm's trades. The adjustments are listed in \texttt{paper/code/common.py}. The resulting
+\nWithin{} within-group transfers are \shTxIntra{} of recordings and \shPatsWithin{} of the patents
+conveyed. They are not sales, and we exclude them from every statistic on sales in the rest of this
+report, except where we compare our sample with that of \citet{bowen2016patent}. They remain in the
+released files, which are not adjusted. Statistics about the link itself, including Table~\ref{tab:linksource} and
 Figure~\ref{fig:linkstatus}, use all \nSales{} recordings.
 
 \paragraph{The resulting sample.} There are \nExtSales{} sales, covering \nExtPatents{} distinct
@@ -595,8 +598,8 @@ nearly the same number of properties.
 \includegraphics[width=\linewidth]{figures/fig_link_sample.pdf}
 \fignote{Left: recordings in the gvkey-link files, by recording year. Right: utility patents conveyed
 in them, from the drop-in \tbl{documentid}. A patent conveyed twice counts twice. Solid: all
-recordings. Dotted: without transfers in which a buyer and a seller share a gvkey or an ultimate
-owner. Later statistics on sales use the dotted series.}
+recordings. Dotted: without transfers in which a buyer and a seller are the same firm or share an
+ultimate owner. Later statistics on sales use the dotted series.}
 \end{figure}
 
 \subsection{Mapping names to firms}
@@ -823,7 +826,8 @@ calendar year after grant (dashed, cohorts through 2021).}
   compare \tbl{file\_id} across releases.
   \item Expect missing values in \tbl{documentid\_admin} for patents granted before 1976.
   \item In the gvkey link, drop recordings in which a buyer and a seller share a gvkey or an
-  ultimate-owner gvkey. They are transfers within a corporate group, not sales
+  ultimate-owner gvkey, and check for companies with more than one gvkey. These recordings are
+  transfers within a corporate group, not sales
   (Section~\ref{sec:sample}).
   \item In the gvkey link, do not treat UNRESOLVED as NOT\_LISTED. Firm-level counts are lower
   bounds.

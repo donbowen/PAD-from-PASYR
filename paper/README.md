@@ -23,7 +23,8 @@ from the link's `scores_v2.md` (Section 5 and `PREC` in `03_link.py`), and the c
 from Bowen (2016) (Section 6).
 
 Statistics on sales leave out transfers within a corporate group (`within_group()` in
-`code/common.py`). The link's released files keep them.
+`code/common.py`). `sales_link()` first gives each firm one gvkey, because the link sometimes uses
+two for the same company. The link's released files keep these transfers and the original gvkeys.
 
 Figures use the Okabe-Ito colorblind-safe palette and have no legends. `label_ends()` in
 `code/common.py` names each line where it ends.

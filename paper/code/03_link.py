@@ -13,13 +13,13 @@ import os
 import pandas as pd
 import polars as pl
 
-from common import (C, DATA, FIRST_YEAR, LAST_YEAR, TAB, Numbers, fig, label_ends, link, pad, save,
-                    within_group)
+from common import (C, DATA, FIRST_YEAR, LAST_YEAR, TAB, Numbers, fig, label_ends, link, pad,
+                    sales_link, save, within_group)
 
 N = Numbers('link')
 plt_years = (FIRST_YEAR, LAST_YEAR)
 
-tx = pl.from_pandas(pd.read_csv(link('pad_transactions_gvkey'), dtype=str))
+tx = sales_link()   # one gvkey per firm; lg below is the link as released
 tx = tx.with_columns(pl.col('rf_id').cast(pl.Int64),
                      pl.col('record_dt').str.to_date().dt.year().alias('year'))
 lg = pl.from_pandas(pd.read_csv(link('pad_transactions_long'), dtype=str)).with_columns(
