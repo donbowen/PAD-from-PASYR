@@ -14,7 +14,7 @@ authors:
     affiliation: Emory University
 preferred-citation:
   type: report
-  title: "The USPTO Patent Assignment Dataset, 1980–2025: A Rebuild from the Assignment Backfile, and a Link to Compustat Firms"
+  title: "The USPTO Patent Assignment Dataset with Links to Compustat, 1980–2025: Updates and Insights"
   year: 2026
   url: "https://github.com/donbowen/PAD-from-PASYR"
   authors:

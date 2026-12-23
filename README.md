@@ -243,14 +243,14 @@ paper/      the technical report: PDF, LaTeX source, and the code for its figure
 
 If you use the PAD tables or the Compustat link, please cite the technical report:
 
-> Bowen, Donald E., III, and William Mann. 2026. "The USPTO Patent Assignment Dataset, 1980–2025:
-> A Rebuild from the Assignment Backfile, and a Link to Compustat Firms." Technical report.
+> Bowen, Donald E., III, and William Mann. 2026. "The USPTO Patent Assignment Dataset
+> with Links to Compustat, 1980–2025: Updates and Insights." Technical report.
 > https://github.com/donbowen/PAD-from-PASYR
 
 ```bibtex
 @techreport{bowenmann2026pad,
-  title  = {The {USPTO} {Patent Assignment Dataset}, 1980--2025: A Rebuild from the Assignment
-            Backfile, and a Link to {Compustat} Firms},
+  title  = {The {USPTO} {Patent Assignment Dataset} with Links to {Compustat}, 1980--2025:
+            Updates and Insights},
   author = {Bowen, III, Donald E. and Mann, William},
   institution = {Lehigh University and Emory University},
   year   = {2026},
