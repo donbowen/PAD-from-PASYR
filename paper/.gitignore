@@ -1,0 +1,12 @@
+# licensed or large inputs, and caches
+data/
+# LaTeX build files
+*.aux
+*.bbl
+*.blg
+*.log
+*.out
+*.fdb_latexmk
+*.fls
+*.synctex.gz
+figures/*.png

@@ -1,0 +1,13 @@
+LISTED & \texttt{LLM\_CONFIRMED} & Model picks the firm the DS patent link gives & 15.4 & 99.0 (101) \\
+ & \texttt{LLM\_OTHER} & Model names a listed owner outside the candidates & 4.5 & 89 (104) \\
+ & \texttt{LLM} & Model picks another candidate firm & 4.3 & 91 (103) \\
+ & \texttt{HAIKU\_CONFIRMED} & Smaller model confirms the DS link & $<$0.1 & 98 (105) \\
+\addlinespace
+NOT\_LISTED & \texttt{CLASS\_RULE} & Person or institution, no accepted link & 33.8 & 100 (108) \\
+ & \texttt{LLM} & Model: no listed owner & 9.1 & 99 (105) \\
+ & \texttt{LLM\_OTHER} & Model names an owner not in Compustat & 1.7 & 88 (106) \\
+ & \texttt{HAIKU} & Smaller model: no listed owner & 1.1 & 97 (103) \\
+\addlinespace
+UNRESOLVED & \texttt{NONE} & Never examined (mostly one-transaction names) & 23.1 &  \\
+ & \texttt{LLM, HAIKU} & Model examined it and could not tell & 6.4 &  \\
+ & \texttt{DS\_PATENT*, other rules} & A rule proposed a gvkey that tested below 85\% & 0.7 &  \\

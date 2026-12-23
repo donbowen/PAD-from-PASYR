@@ -1,0 +1,848 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{setspace}
+\usepackage{xcolor}
+\usepackage[authoryear,round]{natbib}
+\usepackage[format=plain,labelfont=bf,font=small]{caption}
+\usepackage[hyphens]{url}
+\usepackage[colorlinks,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!60!black]{hyperref}
+
+\setstretch{1.25}
+\setlength{\emergencystretch}{3em}
+
+% ---- generated numbers (paper/code/*.py) ---------------------------------------------------
+\input{numbers/trends}
+\input{numbers/validation}
+\input{numbers/link}
+\input{numbers/firms}
+
+% ---- where the data live -------------------------------------------------------------------
+\newcommand{\padrepo}{\url{https://github.com/donbowen/PAD-from-PASYR}}
+\newcommand{\padrelease}{\url{https://github.com/donbowen/PAD-from-PASYR/releases/tag/2026.04-dropin}}
+% The gvkey link is at donbowen/compustat-pad, named after Dyevre and Seager's compustat-patents.
+\newcommand{\linkrepo}{\url{https://github.com/donbowen/compustat-pad}}
+\newcommand{\linkrelease}{\url{https://github.com/donbowen/compustat-pad/releases/tag/v2.1}}
+
+\makeatletter\newcommand{\tabinput}[1]{\@@input #1.tex }\makeatother
+\newcommand{\tbl}[1]{\texttt{#1}}
+\newcommand{\fignote}[1]{\par\vspace{2pt}\begin{minipage}{\linewidth}\footnotesize\setstretch{1.0}#1\end{minipage}}
+
+\title{\textbf{The USPTO Patent Assignment Dataset, 1980--2025:\\
+A Rebuild from the Assignment Backfile, and a Link to Compustat Firms}%
+\thanks{%
+This project was outlined and directed by the authors. The prose was generated and edited by
+Claude Opus 5.6 (Anthropic) and has been verified by the authors, who accept responsibility for it. The
+data are U.S.\ Patent and Trademark Office records, a U.S.\ government work; the code is released
+under the MIT license.
+}}
+\author{%
+Donald E.\ Bowen III\\
+{\small Lehigh University}\\
+{\small \href{mailto:deb219@lehigh.edu}{deb219@lehigh.edu}}
+\and
+William Mann\\
+{\small Emory University}\\
+{\small \href{mailto:william.mann@emory.edu}{william.mann@emory.edu}}
+}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+\thispagestyle{empty}
+
+\vspace{-1em}
+\begin{center}
+\fbox{\begin{minipage}{0.9\linewidth}\setstretch{1.1}\small
+\textbf{Download the data}\\[3pt]
+\textbf{Patent assignments, 1980--April 2026.} The six PAD tables, in the 2023 release's format,
+as \texttt{.csv.zip}, \texttt{.dta.zip}, and \texttt{.parquet}, with checksums:\\
+\padrelease\\
+Code and documentation: \padrepo\\[4pt]
+\textbf{Patent sales linked to Compustat (gvkey).} A dated map from the buyer and seller names in
+\nSales{} recorded patent transfers (1980--2025) to Compustat firms, and the transfers themselves at
+the transaction and party level:\\
+\linkrelease\\
+Code and documentation: \linkrepo{} \emph{(forthcoming)}
+\end{minipage}}
+\end{center}
+
+\begin{abstract}
+\setstretch{1.1}\noindent
+The USPTO's Patent Assignment Dataset (PAD) is the standard source for research on the market for
+patents and on patents as collateral, but the series has been discontinued and its last release
+stops in early 2024. We rebuild PAD through April 2026 from the assignment records that the USPTO
+still publishes. The rebuild keeps the tables, columns, and file formats of the 2023 release, so
+existing code runs unchanged, and it matches that release on nearly every field of the \nBoth{}
+transactions the two share. We also link the buyers and sellers in \nExtSales{} patent sales to
+Compustat firms as of the date of each sale. Recorded transactions grew from
+\nTransPubEightyOne{} in 1981 to \nTransPubTwentyThree{} in 2023, and four in five are transfers
+from inventors to their employers. Among the rest, the median delay between signing and recording
+has grown from about one month to more than four. In an average year, only \fyAllEither{} of
+Compustat firms buy or sell patents by our link, but those firms account for \rdAllEither{} of public firms'
+R\&D and \grantsAllEither{} of their patent grants.
+\end{abstract}
+
+\clearpage
+\setcounter{page}{1}
+
+% =============================================================================================
+\section{Introduction}\label{sec:intro}
+% =============================================================================================
+
+When a patent is sold, pledged as collateral, or moved within a corporate group, the parties can
+record the transfer with the U.S.\ Patent and Trademark Office. Recording is voluntary, but an
+unrecorded assignment can be void against a later buyer or lender (35~U.S.C.~\S261), so buyers
+have good reason to record. The USPTO's Office of the Chief Economist turned these records into
+the Patent Assignment Dataset (PAD), documented by \citet{marco2015uspto} and
+\citet{graham2018patent}. PAD now underlies research on the secondary market for patents
+\citep[e.g.,][]{serrano2010dynamics, akcigit2016buy}, on patents as collateral
+\citep{mann2018creditor, hochberg2018patent}, and on how patent transactions relate to corporate
+investment \citep{bowen2016patent, ma2020life}.
+
+That series has ended. The last release, dated 2023, covers recordings through early 2024, and
+its counts for 2022 and 2023 are well short of the final ones. The underlying records remain
+public: each year the USPTO posts the full history of recorded assignments as an XML
+``backfile'' (product PASYR). This report documents two datasets built from the April 2026
+backfile. In the spirit of \citet{hall2001nber}, we explain how each was constructed, measure its
+accuracy, and describe what it contains.
+
+The first dataset is PAD itself, rebuilt. It has the same six tables as the 2023 release, with
+the same names, columns, types, and coverage rule, so code written for the 2023 release runs
+without changes. It adds \nOnlyNew{} transactions, most of them recorded since 2022
+(Section~\ref{sec:build}). On the \nBoth{} transactions in both releases, almost every field
+agrees, and we trace most of the disagreements to changes the USPTO has made in the source
+records (Section~\ref{sec:validate}).
+
+The second dataset links patent sales to Compustat. PAD identifies buyers and sellers only by
+name, which has been the main obstacle to studying the patent market at the firm level. For each
+of the \nPartyNames{} names that appear in \nSales{} candidate sales recorded from 1980 to 2025, the
+link states whether the party was a Compustat firm, or was majority-owned by one, on the date of the
+transfer. The link also shows that \shTxIntra{} of these transfers stayed within one corporate group.
+We do not count them as sales, which leaves \nExtSales{}. In blind checks by AI agents with web search, about 96\% of the parties linked to a firm were
+linked to the right one on the right date (Section~\ref{sec:link}).
+
+We use the two datasets to update the basic facts about patent transactions. Recordings grew
+more than ninefold between 1981 and 2023, and \shEmpPub{} of them are employer assignments, in which
+an inventor transfers a patent or application to an employer. The transactions that remain are
+the ones most research uses, and they have changed. Assignments between other parties rose from
+\nAsgNinetyFive{} in 1995 to \nAsgPeak{} in \yAsgPeak{}. Security interests rose from a few
+hundred a year in the early 1980s to an average of \nSecLate{} since 2015. The median time from
+signing a document to recording it, for transactions other than employer assignments, rose from
+about one month to more than four (Section~\ref{sec:facts}). Trading by public firms is
+concentrated: in an average year, \fyAllEither{} of Compustat firms buy or sell patents, and
+those firms perform \rdAllEither{} of public firms' R\&D (Section~\ref{sec:firms}).
+
+One caution applies to every time series in this report. Counts for the last years of any vintage
+are too low, because recordings reach the backfile with a delay and because the released tables
+exclude applications that have not yet been published. The counts for 2024 and especially 2025
+will rise in later vintages, as the 2023 release's counts for its own final years have
+(Section~\ref{sec:vintage}).
+
+The table design, variable definitions, and conveyance categories follow \citet{marco2015uspto}
+and the USPTO's PADX file description, both of which are in the repository's \texttt{docs/}
+folder. The repository's README documents the construction rules and known differences in more
+detail than we give here, and the gvkey-link repository documents each step of the link,
+including the prompts sent to the language model it uses and the scored validation samples.
+
+% =============================================================================================
+\section{Rebuilding PAD from the XML backfile}\label{sec:build}
+% =============================================================================================
+
+\subsection{Source data}
+
+Our source is the USPTO's \emph{Patent Assignment Data, Annual Backfile} (PASYR), distributed
+through the USPTO Open Data Portal. The April 2026 backfile has a cut-off of 9 April 2026 and
+consists of 27 zip files, each holding one XML file of 1--2~GB. Each
+\texttt{<patent-assignment>} element is one recorded transaction, identified by its reel and
+frame number. It gives the conveyance text, the recording date, the correspondent, the assignors
+with their execution dates, the assignees with their addresses, and the patent properties, each
+with its application, publication, and grant numbers. PAD was built from the same records, so
+the task is to reproduce the transformations that turned them into PAD's tables.
+
+The build uses two other public files. PatentsView's \texttt{g\_application} table, which pairs
+patent and application numbers, stands in for the internal USPTO records behind
+\tbl{documentid\_admin}. The 2023 PAD release is used to validate the rebuild and to carry its
+conveyance classification forward.
+
+\subsection{Pipeline}
+
+The code is eight Python scripts, run in order (Table~\ref{tab:steps}). A full run takes about
+35 minutes on a 24-core workstation, 20 of them to write the Stata \texttt{.dta} files. One
+configuration file sets all paths, and intermediate files are stored as parquet.
+
+\begin{table}[t]\centering\small\setstretch{1.0}
+\caption{Pipeline steps in \texttt{code/}}\label{tab:steps}
+\begin{tabularx}{\linewidth}{@{}l X@{}}
+\toprule
+Step & What it does \\
+\midrule
+\texttt{00\_cache\_pad2023.py} & Optional. Caches the 2023 release as parquet for validation. \\
+\texttt{01\_parse\_xml.py} & Reads each XML file into parquet tables of records, assignors,
+assignees, and properties, in parallel (about 4 minutes). \\
+\texttt{02\_build\_tables.py} & Assembles \tbl{assignment}, \tbl{assignor}, \tbl{assignee}, and
+\tbl{documentid}; resolves duplicate reel/frames; applies PAD's whitespace rules. \\
+\texttt{03\_universe.py} & Writes two versions: the drop-in (properties with a publication or
+patent number, as in 2023) and ``all.'' \\
+\texttt{04\_conveyance.py} & Builds \tbl{assignment\_conveyance}: \tbl{convey\_ty} and
+\tbl{employer\_assign}. \\
+\texttt{05\_documentid\_admin.py} & Builds \tbl{documentid\_admin} from PatentsView. \\
+\texttt{06\_validate.py} & Compares the drop-in with the 2023 release, table by table and
+property by property. \\
+\texttt{07\_export.py} & Writes \texttt{.csv.zip} and \texttt{.dta.zip} files with the 2023
+names and types. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Cleaning rules and derived columns}
+
+Most columns are copied directly from the XML. As in the 2023 release, runs of spaces are
+collapsed to one, leading and trailing spaces are removed, and empty strings are set to missing.
+When a reel/frame appears more than once we keep the latest copy, as \citet{marco2015uspto}
+describe. In this backfile the choice is immaterial: all 315,572 repeats are identical copies
+where consecutive files overlap. Three columns were derived in the 2023 release rather than
+copied from the source, and we had to recover the rules behind them.
+
+\paragraph{Conveyance type.} In the 2023 release, \tbl{convey\_ty} is a fixed function of the
+conveyance text, but the USPTO has since reworded many texts. For example, ``ASSIGNMENT OF
+ASSIGNORS INTEREST (SEE DOCUMENT FOR DETAILS).''\ is now ``ASSIGNMENT OF ASSIGNOR'S INTEREST.''
+We therefore give each transaction the type it had in the 2023 release. A transaction that is not
+in that release takes the type the release gave to identical text, and if the text is also new,
+keyword rules based on \citet{marco2015uspto} assign a type. The keyword rules decide only 0.3\%
+of transactions. On texts that are rare in the 2023 release, they agree with its classification
+98\% of the time.
+
+\paragraph{Employer assignments.} PAD flags transfers from inventors to their employers
+(\tbl{employer\_assign}). We inferred the rule from the 2023 release and reproduce 99.92\% of its
+flags. A transaction is flagged if its type is \emph{employee}, or if its type is
+\emph{assignment}, it conveys a single property, it is the earliest-executed transaction on that
+application, and it was executed on or before the grant date.
+
+\paragraph{Administrative numbers.} The 2023 release checked each application--patent pair
+against internal USPTO records. Those records are not public, so we use PatentsView's
+\texttt{g\_application} table instead. The \tbl{error} labels follow the 2023 rules, which
+reproduce 99.986\% of the 2023 labels when applied to that release's own columns. PatentsView
+begins in 1976, so patents granted earlier receive no administrative numbers.
+
+\subsection{Which transactions are included}
+
+The XML contains every recorded transaction, including those on applications that were never
+published: provisional and PCT applications, and applications abandoned before publication. The
+2023 release excluded them. Its \tbl{documentid} table keeps only properties with a publication or
+patent number (plus Hague design applications), and its transactions are those with at least one
+such property. We apply the same rule to the 2026 records and call the result the \emph{drop-in}.
+Applications published after January 2024 now qualify, so the drop-in also gains some older
+transactions.
+
+The code writes a second version, ``all,'' that keeps every transaction. We do not release it,
+but anyone who runs the code will have it, and we use it below to measure what the coverage rule
+excludes.
+
+\subsection{Annual updates}
+
+The USPTO posts a new backfile each year. To update the data, replace the zip files in
+\texttt{inputs\_raw/} and rerun the scripts. The conveyance lookup carries forward, and the
+validation continues to apply to the transactions shared with the 2023 release.
+
+% =============================================================================================
+\section{How closely does the rebuild match the 2023 release?}\label{sec:validate}
+% =============================================================================================
+
+We match the drop-in to the 2023 release on reel/frame (\tbl{rf\_id}) and compare every column.
+The comparison files are tracked in git under \texttt{outputs/validation/}, so readers can
+inspect them without downloading either release.
+
+\subsection{Coverage}
+
+The drop-in contains \nTransPub{} transactions. Of these, \nBoth{} are also in the 2023 release
+and \nOnlyNew{} are new. Only \nOnlyOld{} transactions, \shOnlyOld{} of the 2023 release, are
+missing from the rebuild. Figure~\ref{fig:coverage} plots both releases by recording year. The
+two are nearly indistinguishable until 2021, after which the 2023 release falls away. New
+transactions make up just \shOnlyNewPreTwentyTwo{} of the drop-in's recordings before 2022, and
+nearly all of these are on applications published since the 2023 release.
+
+Changes in the source explain most of the missing transactions. About 14,000 consist only of
+patents, all but a few granted before 1981, for which the 2023 release listed a patent number but
+no title or dates. The backfile omits such properties; the 2023 release had about 330,000 of them.
+About 45,000 transactions now list their property by a PCT or provisional application number, so
+they have no publication or patent number and appear only in the ``all'' version. The remaining
+13,464 are absent from the backfile for no reason visible in the data.
+
+The omission of early patents matters for work on the 1980s. The 2023 release has a transaction
+for 26\% of the utility patents granted in 1980, and the rebuild for 14\%. For patents
+granted from 1981 on, the two releases have nearly the same coverage.
+
+\begin{figure}[t]\centering
+\caption{Transactions by recording year, 2023 release and this release}\label{fig:coverage}
+\includegraphics[width=0.85\linewidth]{figures/fig_coverage.pdf}
+\fignote{Transactions in each release, by the year of \tbl{record\_dt}. ``In 2023 release only''
+counts transactions in the 2023 release that are missing from this one. Source:
+\texttt{outputs/validation/coverage\_by\_year.csv}.}
+\end{figure}
+
+\subsection{Agreement on shared transactions}
+
+Table~\ref{tab:agree} reports, for each column, the share of the \nBoth{} shared transactions on
+which the two releases agree. Reel, frame, recording date, page count, correspondent, and
+assignee names and addresses agree on all but a handful of records. The columns that differ do so
+for identifiable reasons:
+
+\begin{itemize}
+  \item \tbl{convey\_text} agrees on only 11.7\% of transactions because the USPTO reworded the
+  texts. The derived type, \tbl{convey\_ty}, agrees on \agreeConvTy{}. Code that matches whole
+  2023 texts should switch to \tbl{convey\_ty}; code that searches for keywords such as ASSIGN or
+  LICENS still works.
+  \item \tbl{ee\_state} and \tbl{ee\_country} agree on 99.5\%. The USPTO has recoded some places,
+  such as ENGLAND to UNITED KINGDOM.
+  \item \tbl{employer\_assign} agrees on \agreeEmp{}, which leaves \nEmpDiffer{} transactions that
+  differ. Applied to the 2023 release's own inputs, our rule reproduces 99.92\% of the flags. The
+  rest of the gap comes from inputs that have changed, such as a property added to a transaction
+  or an earlier transaction recorded since.
+\end{itemize}
+
+Two columns cannot be compared. In this release \tbl{last\_update\_dt} is the backfile's
+extraction date, 9 April 2026, for every record, and \tbl{file\_id} numbers the parts of the
+backfile, which differ from the files behind the 2023 release.
+
+\begin{table}[t]\centering\small\setstretch{1.0}
+\caption{Agreement with the 2023 release on shared transactions}\label{tab:agree}
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}Xr>{\raggedright\arraybackslash}p{3.3cm}@{}}
+\toprule
+Table & Column(s) & Agree (\%) & Main reason for the rest \\
+\midrule
+\tabinput{tables/tab_agree}
+\bottomrule
+\end{tabularx}
+\fignote{Share of the \nBoth{} transactions in both releases on which the column is identical. For
+a group of columns, the share is that of the column that agrees least. Source:
+\texttt{outputs/validation/*.csv}.}
+\end{table}
+
+\subsection{Agreement on properties}
+
+Table~\ref{tab:docrows} compares the \nDocRows{} properties that the two releases share, matched
+on transaction and application number. Titles, filing dates, and publication numbers agree on at
+least 99.7\%. Grant numbers agree on \agreeGrant{}. Almost all of the difference is
+\nGrantFilled{} properties that had no grant number in the 2023 release and have one now, mostly
+because the patent was granted in the interim. In \tbl{documentid\_admin}, PatentsView gives the
+same application number as the USPTO's administrative records on \agreeAdminAppl{} of
+\nAdminRows{} rows, and the \tbl{error} label agrees on \agreeAdminErr{}.
+
+\begin{table}[t]\centering\small\setstretch{1.0}
+\caption{\tbl{documentid}: properties in both releases}\label{tab:docrows}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Column & Agree (\%) & Filled & Emptied & Changed \\
+\midrule
+\tabinput{tables/tab_docrows}
+\bottomrule
+\end{tabular}
+\fignote{Properties matched on \tbl{rf\_id} and \tbl{appno\_doc\_num}. ``Filled'': missing in
+2023, present now. ``Emptied'': the reverse. ``Changed'': present in both but different.
+Source: \texttt{outputs/validation/documentid\_rows.csv}.}
+\end{table}
+
+\subsection{Recent years are incomplete in any vintage}\label{sec:vintage}
+
+A release's counts for its own final years are provisional. The 2023 release has
+\nOldTwentyTwo{} transactions recorded in 2022 and \nOldTwentyThree{} recorded in 2023. For the
+same years, the 2026 backfile has \nNewTwentyTwo{} and \nNewTwentyThree{}. There are two reasons.
+
+First, recordings reach the backfile with a delay. The ``all'' version averages
+\nMonNineteenTwentyThree{} recordings a month over 2019--2023 and \nMonFirstHalfTwentyFour{} in
+the first half of 2024, but only \nMonLateTwentyFive{} a month in the last quarter of 2025
+(Figure~\ref{fig:monthly}). Second, the drop-in excludes properties that have not been published.
+It holds \shPubTwentyTwo{} of all transactions recorded in 2022, \shPubTwentyFour{} of those
+recorded in 2024, and \shPubTwentyFive{} of those recorded in 2025 (Figure~\ref{fig:volume}).
+
+Both gaps narrow as later backfiles arrive, although the second never closes, because some
+applications are never published. Analyses that use 2024 and 2025 should compare like vintages or
+allow for the shortfall. The simplest remedy is to end the sample in 2023.
+
+\begin{figure}[t]\centering
+\caption{Recordings per month in the April 2026 backfile, January 2019--March 2026}\label{fig:monthly}
+\includegraphics[width=0.85\linewidth]{figures/fig_monthly.pdf}
+\fignote{All recorded transactions (the ``all'' version), by month of \tbl{record\_dt}. April
+2026 is omitted because the backfile ends on 9 April.}
+\end{figure}
+
+% =============================================================================================
+\section{Patent assignments, 1980--2025}\label{sec:facts}
+% =============================================================================================
+
+This section describes the drop-in tables, counting transactions by the year they were recorded.
+PAD begins partway through 1980, so 1981 is the first full year. Table~\ref{tab:summary}
+summarizes the tables by decade. From 1980 to 2025 the drop-in contains \nTransWin{} transactions,
+which cover \nPropsWin{} property records, \nAppsWin{} distinct applications, and \nPatsWin{}
+distinct utility patents.
+
+\begin{table}[t]\centering\small\setstretch{1.0}
+\caption{The drop-in tables by recording period (millions unless noted)}\label{tab:summary}
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+ & & Employer & & & Property & Distinct & Distinct \\
+Recorded & Transactions & assign.\ (\%) & Assignors & Assignees & records & applications & utility patents \\
+\midrule
+\tabinput{tables/tab_summary}
+\bottomrule
+\end{tabular}
+\fignote{Transactions by year of \tbl{record\_dt}. Assignors and assignees are rows of those
+tables. Property records are rows of \tbl{documentid}. Distinct counts are within each period, so
+they do not add across periods. Utility patents are those with a numeric \tbl{grant\_doc\_num}.}
+\end{table}
+
+\subsection{Volume}
+
+Recordings in the drop-in rose from \nTransPubEightyOne{} in 1981 to \nTransPubTwentyThree{} in
+2023, or \nTransAllTwentyThree{} including unpublished applications (Figure~\ref{fig:volume}).
+They grew in \nYearsUp{} of those 42 years. The two largest declines, in 2003 and 2009, came just
+after the recessions of 2001 and 2007--2009. The drop in 2024 and 2025 reflects the vintage effects
+described in Section~\ref{sec:vintage} and should not be read as a fall in activity.
+
+\begin{figure}[t]\centering
+\caption{Transactions recorded per year}\label{fig:volume}
+\includegraphics[width=0.85\linewidth]{figures/fig_volume.pdf}
+\fignote{``Drop-in'': the released tables, which keep transactions with at least one published
+or granted property. ``All recorded transactions'': every transaction in the April 2026 backfile.}
+\end{figure}
+
+\subsection{Types of transactions}
+
+Employer assignments are \shEmpPub{} of all transactions recorded from 1980 to 2025. Their share
+fell from \shEmpPubEighties{} in the 1980s to \shEmpPubLate{} in 2015--2023. An employer assignment
+moves an invention from an employee to the firm that employed them, so it is not a market
+transaction. The other \nNonEmp{} transactions are the ones most research uses.
+Figure~\ref{fig:types} splits them by type. We group the \tbl{convey\_ty} values as follows:
+\emph{assignment} includes the small \emph{missing} and \emph{other} categories, mergers and name
+changes are combined, and transactions whose text mentions a license are shown separately.
+
+\begin{figure}[t]\centering
+\caption{Non-employer transactions recorded per year, by type}\label{fig:types}
+\includegraphics[width=\linewidth]{figures/fig_types.pdf}
+\fignote{Transactions with \tbl{employer\_assign}$=0$, by \tbl{convey\_ty}. The left panel
+shows assignments and the sum of all other types; the right panel shows the other types separately,
+on a larger scale. ``License'': \tbl{convey\_text} contains LICENS, excluding
+confirmatory licenses to the government, which are under ``Government interest.''}
+\end{figure}
+
+Non-employer assignments are the largest group, at \nTypeAsg{} over the period. They rose from
+\nAsgNinetyFive{} in 1995 to \nAsgPeak{} in \yAsgPeak{}. The group includes sales, transfers within
+corporate groups, and assignments made when a company is acquired, so it is broader than the
+patent sales studied in Sections~\ref{sec:link} and \ref{sec:firms}.
+
+Security interests number \nTypeSec{}, and releases of security interests \nTypeRel{}. New
+security interests averaged \nSecEighties{} a year in 1981--1985, reached \nSecTen{} in 2010, and
+have averaged \nSecLate{} a year since 2015. The rise is consistent with the growth of
+patent-backed lending studied by \citet{mann2018creditor} and \citet{hochberg2018patent}, and most
+of it had occurred by 2010.
+
+Government-interest records (\nTypeGov{}) are mostly confirmatory licenses to the U.S.\ government
+on inventions it funded. Other licenses are rare (\nTypeLic{}) because parties need not record
+them. PAD therefore says little about the market for licenses.
+
+\subsection{Recording lags}
+
+Users who date transactions by when they were recorded should know that the delay is long and
+growing. Figure~\ref{fig:lag} shows the time from execution, which we take as the latest signature
+by an assignor, to recording. For transactions other than employer assignments, the median lag
+averaged \lagOthEighties{} days in the 1980s and \lagOthLate{} days in 2015--2025. The tail is much
+longer. In every year since 2010 at least one in ten of these transactions was recorded more than
+\lagOthNinetyMin{} years after it was executed, although over the full period \shOthWithinYear{} were
+recorded within a year. In an event study, the recording date can therefore trail the economic
+event by months, and the execution date (\tbl{exec\_dt} in \tbl{assignor}) is often the better
+choice.
+
+Employer assignments are recorded sooner. Their median lag averaged \lagEmpEighties{} days in the
+1980s and was \lagEmpTwentyFour{} days in 2024. The jump to \lagEmpTwentyFive{} days in 2025 is a
+selection effect: an employer assignment recorded in 2025 is in the drop-in only if the
+application has already been published, which favors older applications.
+
+\begin{figure}[t]\centering
+\caption{Days from execution to recording}\label{fig:lag}
+\includegraphics[width=0.85\linewidth]{figures/fig_lag.pdf}
+\fignote{Days from the latest \tbl{exec\_dt} among a transaction's assignors to its
+\tbl{record\_dt}, by recording year, on a log scale. Solid lines are medians and dashed lines are
+90th percentiles. Transactions with negative lags or lags above 50 years are excluded.}
+\end{figure}
+
+\subsection{Size of transactions}
+
+Almost all employer assignments (\shSingleEmp{}) convey a single property. Most other transactions
+do too (\shSingleNonEmp{}), but the average is \meanPropsNonEmp{} properties and the largest
+transaction conveys \maxProps{} (Figure~\ref{fig:props}). Because the distribution is so skewed,
+counts of transactions and counts of patents can move differently, and a few portfolio transfers
+can dominate patent-weighted statistics for a given year.
+
+\begin{figure}[t]\centering
+\caption{Properties per non-employer transaction}\label{fig:props}
+\includegraphics[width=0.9\linewidth]{figures/fig_props.pdf}
+\fignote{Rows of \tbl{documentid} per transaction, for transactions with
+\tbl{employer\_assign}$=0$, by recording year.}
+\end{figure}
+
+\subsection{Foreign assignees}
+
+Figure~\ref{fig:foreign} shows the share of transactions with at least one assignee outside the
+U.S. Among employer assignments, the share rose from \shForEmpEighties{} in 1981--1985 to
+\shForEmpLate{} in 2021--2025. Among other transactions, it was \shForOthLate{} in 2021--2025. We
+treat an assignee with no country listed as a U.S.\ address.
+
+\begin{figure}[t]\centering
+\caption{Share of transactions with a foreign assignee}\label{fig:foreign}
+\includegraphics[width=0.85\linewidth]{figures/fig_foreign.pdf}
+\fignote{A transaction has a foreign assignee if any assignee's \tbl{ee\_country} is present
+and is not UNITED STATES.}
+\end{figure}
+
+\subsection{How often is a patent ever transacted?}
+
+The figures so far count transactions. Figure~\ref{fig:cohort} instead follows patents. For each
+grant year, it shows the share of utility patents that appear in at least one drop-in transaction
+of each type, recorded at any time through April 2026. It covers the \nGrants{} utility patents
+granted from 1980 to 2025.
+
+Of patents granted in 2015--2019, \shAnyLate{} appear in some transaction, usually an employer
+assignment. Setting employer assignments aside, \shAsgLate{} of patents granted in 2010--2014 have
+been reassigned and \shSecLate{} have been pledged as collateral, compared with \shAsgEighties{}
+and \shSecEighties{} of patents granted in 1980--1984. More recent cohorts have lower shares
+because they have had less time to be transacted.
+
+The earliest cohorts are undercounted. Many of their employer assignments were recorded before PAD
+begins in 1980, which helps explain why only \shAnyEighties{} of patents granted in 1980--1984 appear in
+any transaction. Patents granted in 1980 are also affected by the omission described in
+Section~\ref{sec:validate}.
+
+\begin{figure}[t]\centering
+\caption{Share of utility patents ever in a transaction, by grant year}\label{fig:cohort}
+\includegraphics[width=0.85\linewidth]{figures/fig_cohort.pdf}
+\fignote{Denominator: utility patents granted in each year (PatentsView \texttt{g\_patent}).
+Numerator: those whose number appears as \tbl{grant\_doc\_num} in at least one drop-in
+transaction of the given type, recorded at any time through 9 April 2026. Types as in
+Figure~\ref{fig:types}.}
+\end{figure}
+
+% =============================================================================================
+\section{Linking patent sales to Compustat firms}\label{sec:link}
+% =============================================================================================
+
+To study the patent market at the firm level, a researcher must know who the buyers and sellers
+are. PAD records only their names, as the parties typed them. A companion project (\linkrepo)
+identifies the patent sales in the rebuilt PAD and determines, for each party to each sale,
+whether it was a Compustat firm, or was majority-owned by one, on the date of the sale. We
+summarize the design here. The project's README and \texttt{docs/} folder describe every step.
+
+\subsection{The sample of sales}\label{sec:sample}
+
+We build the sample in two steps. The first uses only the assignment and grant records, and its
+output is what the link covers and what we release. The second uses the link itself to remove
+transfers within a corporate group.
+
+We start from drop-in transactions of type assignment, missing, or other whose text mentions an
+assignment and not a license. Following \citet{serrano2010dynamics} and \citet{ma2020life}, as
+adapted by \citet{bowen2016patent}, we then remove transfers that are not sales:
+
+\begin{itemize}
+  \item employer assignments, and transfers recorded on the day the patent is granted;
+  \item a patent's first transfer, when it covers that patent alone and the assignee matches a
+  firm named on the grant (its applicant or printed assignee, exactly or by close spelling). If
+  the transfer was recorded before the grant, we remove it only when every assignor is a person,
+  because the firm named on the grant may have bought the application;
+  \item transfers whose assignor and assignee have the same or nearly the same name.
+\end{itemize}
+
+The sample is limited to utility patents granted since 1976. It keeps a transaction if it is the
+first sale of at least one patent, so transactions that consist only of resales are excluded. This
+first step yields \nSales{} recordings from 1980 to 2025, covering \nSalePatents{} distinct utility
+patents.
+
+\paragraph{Transfers within a corporate group.} The name filter removes an internal transfer only when
+the two names are similar enough. The link identifies others: transfers in which a buyer and a seller
+belong to the same firm on the recording date. In nearly all of them the two sides carry the same
+gvkey, because the link assigns a subsidiary the gvkey of the firm that owns it. In a few, the gvkeys
+differ but the ultimate owner is the same. These \nWithin{} transfers are \shTxIntra{} of recordings
+and \shPatsWithin{} of the patents conveyed. They are not sales, and we exclude them from every
+statistic on sales in the rest of this report, except where we compare our sample with that of
+\citet{bowen2016patent}. They remain in the released files, where a user can
+remove them by the same rule. Statistics about the link itself, including Table~\ref{tab:linksource} and
+Figure~\ref{fig:linkstatus}, use all \nSales{} recordings.
+
+\paragraph{The resulting sample.} There are \nExtSales{} sales, covering \nExtPatents{} distinct
+patents. The average sale covers \meanPatsPerSale{} patents, and \shSingleSale{} of sales cover just
+one. Sales averaged \nSalesNineties{} a year in the 1990s and \nSalesTens{} a year in the 2010s, and
+peaked at \nSalesPeak{} in \ySalesPeak{} (Figure~\ref{fig:linksample}, dotted lines). The 2025 count
+of \nSalesTwentyFive{} is depressed by the vintage effects described in Section~\ref{sec:vintage}.
+
+Excluding within-group transfers matters most after 2013. With them, the number of patents conveyed
+more than doubles, from \nPairsThirteen{} in 2013 to \nPairsFourteen{} in 2014 and \nPairsFifteen{} in
+2015. Without them, it is \nExtPairsThirteen{}, \nExtPairsFourteen{}, and \nExtPairsFifteen{}. The
+largest within-group transfers took \nMsftFourteen{} patents from Microsoft to its licensing
+subsidiary in 2014. Two recordings account for the peak that remains in 2015. IBM conveyed \nIbmGf{}
+patents to GlobalFoundries with the sale of its semiconductor business, and Hewlett-Packard conveyed
+\nHpHpe{} to Hewlett Packard Enterprise when the two separated. We keep spin-offs such as the second,
+because the two firms have different gvkeys when the transfer is recorded. The large recordings are
+genuine: every recording of 1,000 or more patents in 2014--2017 also appears in the 2023 release, with
+nearly the same number of properties.
+% The 39 recordings of 1,000+ patents in 2014-2017 have property counts within 0.34% of the 2023
+% release's (checked against work/pad2023, which these scripts do not read).
+
+\begin{figure}[t]\centering
+\caption{The patent-sales sample}\label{fig:linksample}
+\includegraphics[width=\linewidth]{figures/fig_link_sample.pdf}
+\fignote{Left: recordings in the gvkey-link files, by recording year. Right: utility patents conveyed
+in them, from the drop-in \tbl{documentid}. A patent conveyed twice counts twice. Solid: all
+recordings. Dotted: without transfers in which a buyer and a seller share a gvkey or an ultimate
+owner. Later statistics on sales use the dotted series.}
+\end{figure}
+
+\subsection{Mapping names to firms}
+
+The \nSales{} recordings involve \nPartySides{} \emph{party-sides}, each of which is one party on one side of one
+sale, and \nPartyNames{} distinct names. The link assigns each name one or more dated
+\emph{windows}. In each window the name is LISTED, NOT\_LISTED, or UNRESOLVED. A LISTED name
+carries the gvkey of the Compustat firm that was the party or that owned more than half of it.
+Because status can change from one window to the next, an acquired firm maps to its own gvkey before
+the deal and to the acquirer's afterward. The map is built in layers, each of which overrides the
+one before:
+
+\begin{enumerate}
+  \item Names of people, and of institutions such as universities, hospitals, and government
+  bodies, are NOT\_LISTED. All other names start as UNRESOLVED.
+  \item The patent-to-firm link of \citet{dyevre2023compustat} supplies a starting gvkey for names
+  that received patents at grant. We keep a link only if the name is compatible with that
+  dataset's own label for the firm. This screen raises the precision of the starting links from
+  about 20\% to 95\%.
+  \item Each candidate firm is given a timeline: its Compustat coverage, deletion date and
+  reason, IPO date, and the control acquisitions and spin-offs recorded in SDC.
+  \item A large language model (Anthropic's Claude Sonnet~5.5, or Haiku~5.5 for small parties)
+  examines each entity with two or more sales. It sees the entity's spellings, address, and sales
+  by year and side, along with up to seven candidate firms and their timelines. For each period it
+  answers that a candidate owned the party, that some other listed firm did, that the party was not
+  listed, or that it cannot tell, and it gives dates, a confidence level, and a reason. A
+  low-confidence answer can cancel a link but cannot create one. All answers are stored, so the map
+  can be rebuilt without querying the model again.
+  \item Sources whose measured precision is below about 85\% are reset to UNRESOLVED. The gvkey
+  they proposed is kept for reference.
+\end{enumerate}
+
+We measured precision on 935 randomly drawn party-sides, about 100 per source, labeled without
+knowledge of the source. A label records whether the link was correct \emph{on the date of the
+sale}, so the right firm in the wrong year counts as an error. The labelers were AI agents with web
+search (Claude Opus~5.5) working from a written brief, and each label cites its evidence. The labeler and the
+models that built the link come from the same developer, so they may share blind spots. Table~\ref{tab:linksource} reports the share and
+precision of each source. Weighted by share, about 95.7\% of LISTED party-sides and 99.3\% of
+NOT\_LISTED party-sides are correct.
+
+\begin{table}[t]\centering\small\setstretch{1.0}
+\caption{How each party-side was decided, and how often the decision is right}\label{tab:linksource}
+{\footnotesize\begin{tabularx}{\linewidth}{@{}l l X r r@{}}
+\toprule
+Status & Source & What decided it & Share (\%) & Precision (\%, $n$) \\
+\midrule
+\tabinput{tables/tab_link_source}
+\bottomrule
+\end{tabularx}}
+\fignote{Share: percent of the \nPartySides{} party-sides. Precision: percent judged right on the
+transaction date in the v2.1 validation sample, with the sample size in parentheses. ``DS'' is the
+patent-to-gvkey link of \citet{dyevre2023compustat}. Full definitions are in the link
+repository's README.}
+\end{table}
+
+\subsection{Link coverage}
+
+Overall, \shSideListed{} of party-sides are LISTED, \shSideNotListed{} are NOT\_LISTED, and
+\shSideUnres{} are UNRESOLVED. Buyers are listed more often than sellers (\shListedBuy{} against
+\shListedSell{}). Of the \nExtSales{} sales, \shTxListedBuyer{} have a listed buyer,
+\shTxListedSeller{} have a listed seller, and \shTxBoth{} have both.
+
+Users should not treat UNRESOLVED as NOT\_LISTED. Most UNRESOLVED party-sides are names that appear
+in a single sale, which the model was not asked about. In a labeled sample, about two-thirds of
+them were private and about one in ten belonged to a listed firm. Coverage is lowest in the 1980s
+and in 2025 (Figure~\ref{fig:linkstatus}), when single-sale names are most common. In addition, the
+patent-based starting link ends with 2020 grants, so firms that first appear later depend on the
+model alone.
+
+\begin{figure}[t]\centering
+\caption{Status of party-sides by year}\label{fig:linkstatus}
+\includegraphics[width=0.85\linewidth]{figures/fig_link_status.pdf}
+\fignote{Share of party-sides (both sides of every sale) by status on the sale date, by
+recording year.}
+\end{figure}
+
+\subsection{Files}
+
+The release contains three zipped CSV files:
+
+\begin{itemize}
+  \item \texttt{pad\_name\_gvkey\_map} is the map itself. It has one row per name and window and
+  gives the status, gvkey, ultimate-owner gvkey, window dates, source, a one-line reason, and a
+  confidence level.
+  \item \texttt{pad\_transactions\_long} merges each party-side onto its window. It has one row per
+  recording, side, and name.
+  \item \texttt{pad\_transactions\_gvkey} has one row per recording, with the gvkeys on each side.
+\end{itemize}
+
+The map can also be merged by name and date onto other PAD transactions, such as security
+interests, but it covers only names that appear in the \nSales{} recordings.
+
+% =============================================================================================
+\section{Public firms in the patent market, 1980--2025}\label{sec:firms}
+% =============================================================================================
+
+We use the link to update the facts about public firms in \citet{bowen2016patent}, which relied on
+PAD through 2014 and an earlier name match. The sample is Compustat North America firm-years from
+1980 to 2025 with positive assets, excluding utilities (SIC~49), financial firms (SIC~60--69), and
+public administration (SIC~90--99). It contains \nFirmYears{} firm-years for \nFirms{} firms. A firm
+\emph{buys} (\emph{sells}) in a year if it, or a subsidiary it owned at the time, is a LISTED
+assignee (assignor) in a sale recorded in that calendar year. As in Section~\ref{sec:sample},
+transfers within a corporate group are not sales.
+
+We read the resulting participation rates as lower bounds. A firm is missed when its own name or its
+subsidiary's is UNRESOLVED, and firms whose only transactions were resales, licenses, or other
+transfers outside the sample are not counted. Because single-sale names were not examined, the
+omissions fall most heavily on small firms that trade rarely.
+
+\subsection{How many firms participate?}
+
+The share of firms that buy or sell a patent in a given year rose from \shEitherEarly{} in
+1980--1984 to \shEitherJMP{} in 2006--2010 and \shEitherLate{} in 2019--2023, with a peak of
+\shEitherMax{} in \yEitherMax{} (Figure~\ref{fig:participation}). Participation is about twice as high
+among firms that report R\&D: \shEitherRDJMP{} in 2006--2010 and \shEitherRDLate{} in 2019--2023. Later
+vintages will show how much of the decline since 2020 is real (Section~\ref{sec:vintage}).
+
+\begin{figure}[t]\centering
+\caption{Share of Compustat firms that buy or sell patents}\label{fig:participation}
+\includegraphics[width=0.85\linewidth]{figures/fig_firm_participation.pdf}
+\fignote{Compustat firm-years (excluding SIC 49, 60--69, and 90--99) in which the firm is a
+LISTED buyer or seller in at least one sale recorded in that calendar year. ``R\&D firms'':
+firm-years with \texttt{xrd}$>0$.}
+\end{figure}
+
+Few firms trade patents, but the ones that do account for most public-firm innovation.
+Table~\ref{tab:firms} follows Table~1 of \citet{bowen2016patent}. In an average year from 1980 to
+2025, \fyAllEither{} of firms buy or sell. Those firms hold \atAllEither{} of assets but perform
+\rdAllEither{} of R\&D and receive \grantsAllEither{} of patent grants. Buyers account for larger
+shares than sellers, and every share is higher in 2011--2025 than in 1980--2010.
+
+\begin{table}[t]\centering\small\setstretch{1.0}
+\caption{Fraction of Compustat values in firm-years with patent sales (\%)}\label{tab:firms}
+\begin{tabular}{@{}l ccc ccc ccc@{}}
+\toprule
+ & \multicolumn{3}{c}{1980--2010} & \multicolumn{3}{c}{2011--2025} & \multicolumn{3}{c}{1980--2025} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}
+ & Buy & Sell & Either & Buy & Sell & Either & Buy & Sell & Either \\
+\midrule
+\tabinput{tables/tab_firms}
+\bottomrule
+\end{tabular}
+\fignote{``Firms (ever)'': share of firms in the period that buy (sell, either) at least once.
+Other rows: in each year, the share of the Compustat total of the variable that falls in
+firm-years that buy (sell, either), averaged over the years of the period. Profits are
+\texttt{oibdp}, floored at zero. Patent grants are from \citet{kogan2017technological} (through
+\kpssLast{}), mapped to gvkeys through the CRSP--Compustat link. Sample as in
+Figure~\ref{fig:participation}.}
+\end{table}
+
+\paragraph{Comparison with \citet{bowen2016patent}.} Participation is much lower here than in that
+paper. For 1980--2010, we find that \lifeJMPEither{} of firms ever buy or sell and that
+\fyJMPEither{} of firm-years include a transaction, against 63.8\% and 37.7\% there. The shares of
+innovation in transaction years are closer: \rdJMPEither{} of R\&D and \grantsJMPEither{} of patent
+grants, against 87.5\% and 91.6\%.
+
+Most of the gap appears to come from matching. The transaction samples are similar in size when we
+count within-group transfers, which the earlier paper could screen only by name. It had about 350,000 sales and licenses through 2014 covering 1.4 million patents; we
+have \nSalesToFourteen{} recordings through 2014, without licenses, covering \nPatsToFourteen{} patents,
+or \nPairsToFourteen{} counting a patent each time it is sold. The match rates differ much more. The
+earlier paper matched the buyer to a public firm in 66\% of transactions and the seller in 60\%,
+using names tied to firms through patent grants, exact matches to firm names in SEC filings, and,
+for about 40\% of its matches, fuzzy matches to those names. We find a listed buyer in
+\shTxListedBuyerAll{} of recordings and a listed seller in \shTxListedSellerAll{}. Our link does not accept
+similar names as sufficient evidence, and it leaves a party UNRESOLVED when its name was not examined.
+
+Two smaller differences also affect the comparison. The earlier paper pools inflation-adjusted
+dollars over all years, whereas we average annual shares. It also drops firms whose Compustat cash
+flow identity does not hold.
+% Sources for the 2016 figures: Table 1, Section 2 ("Data and sample") and Internet Appendix
+% ("Merging in firm identifiers") of the job market paper.
+
+\subsection{How many patents change hands?}
+
+Compustat firms bought an average of \nPatsBoughtEarly{} patents a year in 1981--1984 and
+\nPatsBoughtLate{} a year in 2015--2019 (Figure~\ref{fig:firmvolume}). The
+2015 peak includes the patents that Hewlett Packard Enterprise received in its separation from
+Hewlett-Packard, which the link counts as a purchase because the two had different gvkeys by then.
+Compustat buyers account for \shPatsPublicEarly{} of the patents sold in 1981--1989 and \shPatsPublicLate{} of those sold in
+2015--2025.
+
+\begin{figure}[t]\centering
+\caption{Patents in sales, by year recorded}\label{fig:firmvolume}
+\includegraphics[width=0.85\linewidth]{figures/fig_firm_volume.pdf}
+\fignote{Utility patents conveyed in sales recorded each year. A patent conveyed in two sales
+counts twice. Transfers within a corporate group are excluded. ``Compustat buyers'': sales with at
+least one LISTED assignee in the Compustat sample, counted once per buying firm.}
+\end{figure}
+
+Figure~\ref{fig:firmcohort} follows patents by grant year, as in Panel~C of Figure~1 of
+\citet{bowen2016patent}. By the end of 2025, \shSoldEverEighties{} of patents granted in 1980--1984
+and \shSoldEverNineties{} of those granted in 1995--1999 had been sold. Early sales have become more
+common. The share of patents sold by the end of the fourth year after grant rose from
+\shSoldFourEighties{} for the 1980--1984 cohorts to \shSoldFourMax{} for the \yFourMax{} cohort. It
+has since declined.
+
+\begin{figure}[t]\centering
+\caption{Share of utility patents sold, by grant year}\label{fig:firmcohort}
+\includegraphics[width=0.85\linewidth]{figures/fig_firm_cohort.pdf}
+\fignote{Denominator: utility patents granted each year. Numerator: patents in at least one
+sale in our sample, which excludes transfers within a corporate group, recorded by the end of 2025 (solid) or by the end of the fourth
+calendar year after grant (dashed, cohorts through 2021).}
+\end{figure}
+
+% =============================================================================================
+\section{Practical notes for users}\label{sec:notes}
+% =============================================================================================
+
+\begin{itemize}
+  \item Read identifiers as text. Application, publication, and patent numbers have leading
+  zeros and letter prefixes (design, plant, reissue), and gvkeys have leading zeros.
+  \item Classify transactions with \tbl{convey\_ty}. The USPTO has reworded the conveyance texts,
+  so code that matches whole texts from the 2023 release will fail. Keyword searches still work.
+  \item Treat the last two years of any vintage as incomplete (Section~\ref{sec:vintage}). The
+  ``all'' version, which the code produces, removes the shortfall due to the publication
+  requirement but not the one due to recording delays.
+  \item Date events by execution when timing matters. Recording trails execution by months for
+  many non-employer transactions (Figure~\ref{fig:lag}).
+  \item Be careful with the early 1980s. The 1980 data cover part of the year, many employer
+  assignments of patents granted in the early 1980s were recorded before PAD begins, and the
+  backfile omits most properties of patents granted before 1981 that the 2023 release listed by
+  number only (Section~\ref{sec:validate}).
+  \item Do not use \tbl{last\_update\_dt}, which is the same for every record in this release, or
+  compare \tbl{file\_id} across releases.
+  \item Expect missing values in \tbl{documentid\_admin} for patents granted before 1976.
+  \item In the gvkey link, drop recordings in which a buyer and a seller share a gvkey or an
+  ultimate-owner gvkey. They are transfers within a corporate group, not sales
+  (Section~\ref{sec:sample}).
+  \item In the gvkey link, do not treat UNRESOLVED as NOT\_LISTED. Firm-level counts are lower
+  bounds.
+\end{itemize}
+
+% =============================================================================================
+\section{Conclusion}\label{sec:conclusion}
+% =============================================================================================
+
+The Patent Assignment Dataset no longer depends on the USPTO's releases. It can be rebuilt each year
+from public records, in a form that existing code can read, and the result agrees closely with the
+last official version. Linking the buyers and sellers to Compustat as of each sale date also makes
+it possible to follow a firm's patent trading through mergers, spin-offs, and going-private
+transactions. We plan to update both datasets with each annual backfile, and we welcome reports of
+errors through the repositories' issue trackers.
+
+\clearpage
+\setstretch{1.0}
+\bibliographystyle{elsarticle-harv}
+\bibliography{references}
+
+\end{document}
