@@ -1,12 +1,18 @@
-# PAD rebuilt from the PASYR backfile
+# The USPTO Patent Assignment Dataset (PAD), 1980–April 2026
 
-The USPTO **Patent Assignment Dataset (PAD)**, rebuilt through April 2026 after the USPTO stopped
-updating it. There are two datasets and a technical report that documents both:
+Donald E. Bowen III (Lehigh University) and William Mann (Emory University)
+
+We extend the discontinued USPTO Patent Assignment Dataset through **April 9, 2026** using the
+USPTO's Annual Patent Assignment XML backfile (PASYR). The rebuilt dataset contains **11,537,857 recorded transactions**, including 1,078,598 absent from the last official release (the 2023 edition,
+issued in January 2024 as ECORSEXC).
+
+Across the 10,459,259 transactions in both datasets, recording dates match exactly and conveyance
+types agree in all but two cases. [See the validation results](#how-close-is-it-to-the-2023-release).
 
 | | what it is | where |
 | --- | --- | --- |
 | **PAD, 1980 to April 2026** | the six PAD tables, in the 2023 release's format | [download](https://github.com/donbowen/PAD-from-PASYR/releases/tag/2026.04-dropin) (this repository) |
-| **Compustat link** | patent sales, 1980-2025, with buyers and sellers linked to Compustat firms (gvkey) as of each sale date | [compustat-pad](https://github.com/donbowen/compustat-pad) |
+| **Compustat link** | 496,805 patent transfers, 1980–2025, with buyers and sellers linked to Compustat firms (`gvkey`) as of the USPTO recording date | [compustat-pad](https://github.com/donbowen/compustat-pad) |
 | **Technical report** | how both were built, how accurate they are, and what they show | [PDF](paper/main.pdf) ([source and code](paper/)) |
 
 **If you use either dataset, please [cite the technical report](#citation).**
@@ -14,37 +20,27 @@ updating it. There are two datasets and a technical report that documents both:
 ## Download PAD
 
 **[Release 2026.04-dropin](https://github.com/donbowen/PAD-from-PASYR/releases/tag/2026.04-dropin)**: the six Patent Assignment Dataset tables
-through April 2026, as `.csv.zip`, `.dta.zip` and `.parquet`, with `SHA256SUMS.txt`. They have
-the same file names, columns and types as the 2023 PAD release, so existing code works
-unchanged, e.g. `pd.read_stata('assignment.dta.zip')` or `pd.read_csv('assignee.csv.zip')`.
+through April 2026, as `.csv.zip`, `.dta.zip` and `.parquet`, with `SHA256SUMS.txt`. The tables preserve the 2023 file names, columns, and data types.
+Most existing code should run unchanged. If you match exact strings in `convey_text`, review the
+[changes to conveyance text](#known-differences-from-the-2023-release) before switching releases.
+For example, use `pd.read_stata('assignment.dta.zip')` or `pd.read_csv('assignee.csv.zip')`.
 Read identifiers such as `appno_doc_num` and `grant_doc_num` as text.
 
-| table | contents | direct downloads |
+| table | contents | direct downloads (rounded MB) |
 | --- | --- | --- |
-| `assignment` | one row per transaction | [csv.zip](https://github.com/donbowen/PAD-from-PASYR/releases/download/2026.04-dropin/assignment.csv.zip) · [dta.zip](https://github.com/donbowen/PAD-from-PASYR/releases/download/2026.04-dropin/assignment.dta.zip) · [parquet](https://github.com/donbowen/PAD-from-PASYR/releases/download/2026.04-dropin/assignment.parquet) |
-| `assignor` | assignors of each transaction | [csv.zip](https://github.com/donbowen/PAD-from-PASYR/releases/download/2026.04-dropin/assignor.csv.zip) · [dta.zip](https://github.com/donbowen/PAD-from-PASYR/releases/download/2026.04-dropin/assignor.dta.zip) · [parquet](https://github.com/donbowen/PAD-from-PASYR/releases/download/2026.04-dropin/assignor.parquet) |
-| `assignee` | assignees of each transaction | [csv.zip](https://github.com/donbowen/PAD-from-PASYR/releases/download/2026.04-dropin/assignee.csv.zip) · [dta.zip](https://github.com/donbowen/PAD-from-PASYR/releases/download/2026.04-dropin/assignee.dta.zip) · [parquet](https://github.com/donbowen/PAD-from-PASYR/releases/download/2026.04-dropin/assignee.parquet) |
-| `documentid` | patents / applications in each transaction | [csv.zip](https://github.com/donbowen/PAD-from-PASYR/releases/download/2026.04-dropin/documentid.csv.zip) · [dta.zip](https://github.com/donbowen/PAD-from-PASYR/releases/download/2026.04-dropin/documentid.dta.zip) · [parquet](https://github.com/donbowen/PAD-from-PASYR/releases/download/2026.04-dropin/documentid.parquet) |
-| `assignment_conveyance` | conveyance type, employer-assignment flag | [csv.zip](https://github.com/donbowen/PAD-from-PASYR/releases/download/2026.04-dropin/assignment_conveyance.csv.zip) · [dta.zip](https://github.com/donbowen/PAD-from-PASYR/releases/download/2026.04-dropin/assignment_conveyance.dta.zip) · [parquet](https://github.com/donbowen/PAD-from-PASYR/releases/download/2026.04-dropin/assignment_conveyance.parquet) |
-| `documentid_admin` | application / patent number checks | [csv.zip](https://github.com/donbowen/PAD-from-PASYR/releases/download/2026.04-dropin/documentid_admin.csv.zip) · [dta.zip](https://github.com/donbowen/PAD-from-PASYR/releases/download/2026.04-dropin/documentid_admin.dta.zip) · [parquet](https://github.com/donbowen/PAD-from-PASYR/releases/download/2026.04-dropin/documentid_admin.parquet) |
+| `assignment` | one row per transaction | [csv.zip (383 MB)](https://github.com/donbowen/PAD-from-PASYR/releases/download/2026.04-dropin/assignment.csv.zip) · [dta.zip (591 MB)](https://github.com/donbowen/PAD-from-PASYR/releases/download/2026.04-dropin/assignment.dta.zip) · [parquet (149 MB)](https://github.com/donbowen/PAD-from-PASYR/releases/download/2026.04-dropin/assignment.parquet) |
+| `assignor` | assignors of each transaction | [csv.zip (337 MB)](https://github.com/donbowen/PAD-from-PASYR/releases/download/2026.04-dropin/assignor.csv.zip) · [dta.zip (252 MB)](https://github.com/donbowen/PAD-from-PASYR/releases/download/2026.04-dropin/assignor.dta.zip) · [parquet (308 MB)](https://github.com/donbowen/PAD-from-PASYR/releases/download/2026.04-dropin/assignor.parquet) |
+| `assignee` | assignees of each transaction | [csv.zip (322 MB)](https://github.com/donbowen/PAD-from-PASYR/releases/download/2026.04-dropin/assignee.csv.zip) · [dta.zip (507 MB)](https://github.com/donbowen/PAD-from-PASYR/releases/download/2026.04-dropin/assignee.dta.zip) · [parquet (207 MB)](https://github.com/donbowen/PAD-from-PASYR/releases/download/2026.04-dropin/assignee.parquet) |
+| `documentid` | patents / applications in each transaction | [csv.zip (821 MB)](https://github.com/donbowen/PAD-from-PASYR/releases/download/2026.04-dropin/documentid.csv.zip) · [dta.zip (603 MB)](https://github.com/donbowen/PAD-from-PASYR/releases/download/2026.04-dropin/documentid.dta.zip) · [parquet (713 MB)](https://github.com/donbowen/PAD-from-PASYR/releases/download/2026.04-dropin/documentid.parquet) |
+| `assignment_conveyance` | conveyance type, employer-assignment flag | [csv.zip (36 MB)](https://github.com/donbowen/PAD-from-PASYR/releases/download/2026.04-dropin/assignment_conveyance.csv.zip) · [dta.zip (24 MB)](https://github.com/donbowen/PAD-from-PASYR/releases/download/2026.04-dropin/assignment_conveyance.dta.zip) · [parquet (15 MB)](https://github.com/donbowen/PAD-from-PASYR/releases/download/2026.04-dropin/assignment_conveyance.parquet) |
+| `documentid_admin` | application / patent number checks | [csv.zip (215 MB)](https://github.com/donbowen/PAD-from-PASYR/releases/download/2026.04-dropin/documentid_admin.csv.zip) · [dta.zip (240 MB)](https://github.com/donbowen/PAD-from-PASYR/releases/download/2026.04-dropin/documentid_admin.dta.zip) · [parquet (372 MB)](https://github.com/donbowen/PAD-from-PASYR/releases/download/2026.04-dropin/documentid_admin.parquet) |
 
+## Rebuilding the dataset from source
 
-**Usage statistics:** [Release download timeline and CSV history](download-stats/README.md) (updated daily).
+If you downloaded the tables above, you can skip the build instructions and go straight to the
+[table definitions](#what-you-get).
 
----
-
-This repository rebuilds the USPTO **Patent Assignment Dataset (PAD)** from the USPTO's *Annual
-Patent Assignment XML backfile* (product **PASYR**). PAD's own release (ECORSEXC, last one
-dated January 2024) is no longer published. The output has the same six tables, with the same
-columns, names, types and file formats as the 2023 release, so it can replace it in existing
-code. It covers recordings up to the backfile's cut-off (2026-04-09 for the April 2026
-backfile).
-
-It was checked against the 2023 release on the 10.5 million transactions the two share. See
-"How close is it to the 2023 release?" below, or Section 3 of the
-[technical report](paper/main.pdf).
-
-## Getting the inputs
+### Getting the inputs
 
 1. **The PASYR zips** go in `inputs_raw/`. The April 2026 backfile has 27 parts,
    `ad19000815-20260409-01.zip` to `-27.zip`, each holding one XML file (1-2 GB unzipped).
@@ -65,7 +61,7 @@ It was checked against the 2023 release on the 10.5 million transactions the two
    default it is read from the folder above this one; set `PAD2023_DIR` otherwise. Without it,
    step 04 uses the lookup saved in `data/convey_ty_lookup.csv.gz`, and step 06 cannot run.
 
-## Running it
+### Running the pipeline
 
 Python 3.10+ with `polars`, `pyarrow`, `lxml` and `pandas`. Stata is optional; it is used only
 to write the `.dta` files, and is found at `C:\Program Files\StataNow19\StataMP-64.exe` or
@@ -161,12 +157,12 @@ numbers.
 `code/06_validate.py` compares the drop-in tables with the 2023 release on the `rf_id`s in
 both. Results are in `outputs/validation/*.csv`.
 
-**Coverage** (`coverage_by_year.csv`). The drop-in has 11,537,857 transactions:
+**Coverage** (`coverage_by_year.csv`). Of the 11,537,857 transactions in the rebuild,
+10,459,259 also appear in the 2023 release. The other 1,078,598 are mostly recordings from 2022 onward,
+along with older transactions involving applications published since the 2023 release.
 
-* 10,459,259 also in the 2023 release;
-* 1,078,598 new, mostly recorded from 2022 on, plus older ones whose application has been
-  published since;
-* 72,638 in 2023 only (0.7%). See "Known differences".
+Separately, 72,638 transactions (0.7% of the 2023 release) appear only in the older dataset.
+See [known differences](#known-differences-from-the-2023-release).
 
 **Agreement on the shared transactions** (share of transactions where the column agrees):
 
@@ -210,9 +206,8 @@ These come from the source, not the parsing. Each was traced to the raw XML.
   DOCUMENT FOR DETAILS)." is now "RELEASE OF SECURITY INTEREST". Code that searches
   `convey_text` for words such as ASSIGN or LICENS still works. Code that matches whole 2023
   texts does not; use `convey_ty`.
-* **Patents granted before 1981 that have no bibliographic record are gone.** The 2023
-  release listed about 330,000 such properties: patent number only, with no title or dates.
-  The backfile omits them. As a result, 14,131 transactions whose only properties were such
+* **Missing bibliographic records.** The 2023 release listed about 330,000 properties with
+  a patent number but no title or dates. Almost all were granted before 1981. The backfile omits them. As a result, 14,131 transactions whose only properties were such
   patents are not in the backfile at all.
 * **PCT and provisional numbers.** For about 45,000 transactions, the backfile lists the
   property by its PCT or provisional application number where the 2023 release listed the US
@@ -241,6 +236,8 @@ work/       intermediate files (not in git)
 outputs/    the tables (not in git, except outputs/validation/*.csv)
 paper/      the technical report: PDF, LaTeX source, and the code for its figures and tables
 ```
+
+[Release download timeline and CSV history](download-stats/README.md) (updated daily).
 
 ## Citation
 
