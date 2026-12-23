@@ -1,0 +1,27 @@
+cff-version: 1.2.0
+message: "If you use these data, please cite the technical report below."
+type: dataset
+title: "The USPTO Patent Assignment Dataset (PAD), 1980–April 2026"
+version: "2026.04-dropin"
+url: "https://github.com/donbowen/PAD-from-PASYR"
+authors:
+  - family-names: Bowen
+    given-names: Donald E.
+    name-suffix: III
+    affiliation: Lehigh University
+  - family-names: Mann
+    given-names: William
+    affiliation: Emory University
+preferred-citation:
+  type: report
+  title: "The USPTO Patent Assignment Dataset, 1980–2025: A Rebuild from the Assignment Backfile, and a Link to Compustat Firms"
+  year: 2026
+  url: "https://github.com/donbowen/PAD-from-PASYR"
+  authors:
+    - family-names: Bowen
+      given-names: Donald E.
+      name-suffix: III
+      affiliation: Lehigh University
+    - family-names: Mann
+      given-names: William
+      affiliation: Emory University
