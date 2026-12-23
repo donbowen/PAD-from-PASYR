@@ -1,6 +1,19 @@
 # PAD rebuilt from the PASYR backfile
 
-**Download: [release 2026.04-dropin](https://github.com/donbowen/PAD-from-PASYR/releases/tag/2026.04-dropin)**: the six Patent Assignment Dataset tables
+The USPTO **Patent Assignment Dataset (PAD)**, rebuilt through April 2026 after the USPTO stopped
+updating it. There are two datasets and a technical report that documents both:
+
+| | what it is | where |
+| --- | --- | --- |
+| **PAD, 1980 to April 2026** | the six PAD tables, in the 2023 release's format | [download](https://github.com/donbowen/PAD-from-PASYR/releases/tag/2026.04-dropin) (this repository) |
+| **Compustat link** | patent sales, 1980-2025, with buyers and sellers linked to Compustat firms (gvkey) as of each sale date | [compustat-pad](https://github.com/donbowen/compustat-pad) |
+| **Technical report** | how both were built, how accurate they are, and what they show | [PDF](paper/main.pdf) ([source and code](paper/)) |
+
+**If you use either dataset, please [cite the technical report](#citation).**
+
+## Download PAD
+
+**[Release 2026.04-dropin](https://github.com/donbowen/PAD-from-PASYR/releases/tag/2026.04-dropin)**: the six Patent Assignment Dataset tables
 through April 2026, as `.csv.zip`, `.dta.zip` and `.parquet`, with `SHA256SUMS.txt`. They have
 the same file names, columns and types as the 2023 PAD release, so existing code works
 unchanged, e.g. `pd.read_stata('assignment.dta.zip')` or `pd.read_csv('assignee.csv.zip')`.
@@ -28,7 +41,8 @@ code. It covers recordings up to the backfile's cut-off (2026-04-09 for the Apri
 backfile).
 
 It was checked against the 2023 release on the 10.5 million transactions the two share. See
-"How close is it to the 2023 release?" below.
+"How close is it to the 2023 release?" below, or Section 3 of the
+[technical report](paper/main.pdf).
 
 ## Getting the inputs
 
@@ -196,7 +210,7 @@ These come from the source, not the parsing. Each was traced to the raw XML.
   DOCUMENT FOR DETAILS)." is now "RELEASE OF SECURITY INTEREST". Code that searches
   `convey_text` for words such as ASSIGN or LICENS still works. Code that matches whole 2023
   texts does not; use `convey_ty`.
-* **Patents granted before about 1976 that have no bibliographic record are gone.** The 2023
+* **Patents granted before 1981 that have no bibliographic record are gone.** The 2023
   release listed about 330,000 such properties: patent number only, with no title or dates.
   The backfile omits them. As a result, 14,131 transactions whose only properties were such
   patents are not in the backfile at all.
@@ -225,7 +239,30 @@ docs/       USPTO PADX file description (v2) and the 2015 PAD working paper (Mar
 inputs_raw/ the PASYR zips (not in git)
 work/       intermediate files (not in git)
 outputs/    the tables (not in git, except outputs/validation/*.csv)
+paper/      the technical report: PDF, LaTeX source, and the code for its figures and tables
 ```
+
+## Citation
+
+If you use the PAD tables or the Compustat link, please cite the technical report:
+
+> Bowen, Donald E., III, and William Mann. 2026. "The USPTO Patent Assignment Dataset, 1980–2025:
+> A Rebuild from the Assignment Backfile, and a Link to Compustat Firms." Technical report.
+> https://github.com/donbowen/PAD-from-PASYR
+
+```bibtex
+@techreport{bowenmann2026pad,
+  title  = {The {USPTO} {Patent Assignment Dataset}, 1980--2025: A Rebuild from the Assignment
+            Backfile, and a Link to {Compustat} Firms},
+  author = {Bowen, III, Donald E. and Mann, William},
+  institution = {Lehigh University and Emory University},
+  year   = {2026},
+  url    = {https://github.com/donbowen/PAD-from-PASYR}
+}
+```
+
+Please also cite the original dataset, documented in Marco, Myers, Graham, D'Agostino, and Apple
+(2015), listed below.
 
 ## Credits and license
 
