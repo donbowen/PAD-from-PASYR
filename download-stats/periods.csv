@@ -2,5 +2,6 @@ period,period_start_utc,intervals_observed,new_all_downloads,new_dataset_downloa
 day,2026-12-22,1,86,83
 day,2026-12-23,1,161,159
 day,2026-12-24,1,158,158
-month,2026-12-01,3,405,400
-week,2026-12-21,3,405,400
+day,2026-12-25,1,305,302
+month,2026-12-01,4,710,702
+week,2026-12-21,4,710,702
