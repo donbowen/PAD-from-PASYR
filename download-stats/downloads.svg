@@ -3,20 +3,20 @@
 <rect width="900" height="490" fill="#fff" rx="12"/>
 <text x="28" y="33" font-family="Arial, sans-serif" font-size="23" fill="#182534" text-anchor="start" font-weight="bold">PAD dataset downloads</text>
 <text x="28" y="56" font-family="Arial, sans-serif" font-size="13" fill="#637083" text-anchor="start" font-weight="normal">GitHub release asset counts • dataset files only • UTC</text>
-<text x="866" y="34" font-family="Arial, sans-serif" font-size="25" fill="#1769aa" text-anchor="end" font-weight="bold">1,984</text>
+<text x="866" y="34" font-family="Arial, sans-serif" font-size="25" fill="#1769aa" text-anchor="end" font-weight="bold">2,140</text>
 <text x="866" y="55" font-family="Arial, sans-serif" font-size="12" fill="#637083" text-anchor="end" font-weight="normal">Total observed downloads</text>
 <text x="28" y="92" font-family="Arial, sans-serif" font-size="14" fill="#182534" text-anchor="start" font-weight="bold">Cumulative observed file downloads</text>
 <line x1="74.00" y1="234.00" x2="866.00" y2="234.00" stroke="#e1e7ef" stroke-width="1"/>
 <text x="66" y="238.0" font-family="Arial, sans-serif" font-size="11" fill="#637083" text-anchor="end" font-weight="normal">0</text>
 <line x1="74.00" y1="201.75" x2="866.00" y2="201.75" stroke="#e1e7ef" stroke-width="1"/>
-<text x="66" y="205.75" font-family="Arial, sans-serif" font-size="11" fill="#637083" text-anchor="end" font-weight="normal">496</text>
+<text x="66" y="205.75" font-family="Arial, sans-serif" font-size="11" fill="#637083" text-anchor="end" font-weight="normal">535</text>
 <line x1="74.00" y1="169.50" x2="866.00" y2="169.50" stroke="#e1e7ef" stroke-width="1"/>
-<text x="66" y="173.5" font-family="Arial, sans-serif" font-size="11" fill="#637083" text-anchor="end" font-weight="normal">992</text>
+<text x="66" y="173.5" font-family="Arial, sans-serif" font-size="11" fill="#637083" text-anchor="end" font-weight="normal">1,070</text>
 <line x1="74.00" y1="137.25" x2="866.00" y2="137.25" stroke="#e1e7ef" stroke-width="1"/>
-<text x="66" y="141.25" font-family="Arial, sans-serif" font-size="11" fill="#637083" text-anchor="end" font-weight="normal">1,488</text>
+<text x="66" y="141.25" font-family="Arial, sans-serif" font-size="11" fill="#637083" text-anchor="end" font-weight="normal">1,605</text>
 <line x1="74.00" y1="105.00" x2="866.00" y2="105.00" stroke="#e1e7ef" stroke-width="1"/>
-<text x="66" y="109.0" font-family="Arial, sans-serif" font-size="11" fill="#637083" text-anchor="end" font-weight="normal">1,984</text>
-<polyline points="74.00,150.64 215.36,145.25 430.37,134.91 649.91,124.64 866.00,105.00" fill="none" stroke="#1769aa" stroke-width="3" stroke-linejoin="round"/>
+<text x="66" y="109.0" font-family="Arial, sans-serif" font-size="11" fill="#637083" text-anchor="end" font-weight="normal">2,140</text>
+<polyline points="74.00,156.72 185.42,151.72 354.88,142.13 527.91,132.61 698.23,114.40 866.00,105.00" fill="none" stroke="#1769aa" stroke-width="3" stroke-linejoin="round"/>
 <circle cx="866.00" cy="105.00" r="4" fill="#1769aa"/>
 <text x="28" y="289" font-family="Arial, sans-serif" font-size="14" fill="#182534" text-anchor="start" font-weight="bold">New downloads between snapshots</text>
 <line x1="74.00" y1="411.00" x2="866.00" y2="411.00" stroke="#e1e7ef" stroke-width="1"/>
@@ -29,19 +29,20 @@
 <text x="66" y="333.25" font-family="Arial, sans-serif" font-size="11" fill="#637083" text-anchor="end" font-weight="normal">228</text>
 <line x1="74.00" y1="302.00" x2="866.00" y2="302.00" stroke="#e1e7ef" stroke-width="1"/>
 <text x="66" y="306.0" font-family="Arial, sans-serif" font-size="11" fill="#637083" text-anchor="end" font-weight="normal">304</text>
-<line x1="215.36" y1="411.00" x2="215.36" y2="381.24" stroke="#1769aa" stroke-width="3"/>
-<circle cx="215.36" cy="381.24" r="2.4" fill="#1769aa"/>
-<line x1="430.37" y1="411.00" x2="430.37" y2="353.99" stroke="#1769aa" stroke-width="3"/>
-<circle cx="430.37" cy="353.99" r="2.4" fill="#1769aa"/>
-<line x1="649.91" y1="411.00" x2="649.91" y2="354.35" stroke="#1769aa" stroke-width="3"/>
-<circle cx="649.91" cy="354.35" r="2.4" fill="#1769aa"/>
-<line x1="866.00" y1="411.00" x2="866.00" y2="302.72" stroke="#1769aa" stroke-width="3"/>
-<circle cx="866.00" cy="302.72" r="2.4" fill="#1769aa"/>
+<line x1="185.42" y1="411.00" x2="185.42" y2="381.24" stroke="#1769aa" stroke-width="3"/>
+<circle cx="185.42" cy="381.24" r="2.4" fill="#1769aa"/>
+<line x1="354.88" y1="411.00" x2="354.88" y2="353.99" stroke="#1769aa" stroke-width="3"/>
+<circle cx="354.88" cy="353.99" r="2.4" fill="#1769aa"/>
+<line x1="527.91" y1="411.00" x2="527.91" y2="354.35" stroke="#1769aa" stroke-width="3"/>
+<circle cx="527.91" cy="354.35" r="2.4" fill="#1769aa"/>
+<line x1="698.23" y1="411.00" x2="698.23" y2="302.72" stroke="#1769aa" stroke-width="3"/>
+<circle cx="698.23" cy="302.72" r="2.4" fill="#1769aa"/>
+<line x1="866.00" y1="411.00" x2="866.00" y2="355.07" stroke="#1769aa" stroke-width="3"/>
+<circle cx="866.00" cy="355.07" r="2.4" fill="#1769aa"/>
 <text x="74.0" y="431" font-family="Arial, sans-serif" font-size="11" fill="#637083" text-anchor="start" font-weight="normal">2026-12-21</text>
-<text x="215.36237078228928" y="431" font-family="Arial, sans-serif" font-size="11" fill="#637083" text-anchor="start" font-weight="normal">2026-12-22</text>
-<text x="430.3719684456887" y="431" font-family="Arial, sans-serif" font-size="11" fill="#637083" text-anchor="start" font-weight="normal">2026-12-23</text>
-<text x="649.9095460082011" y="431" font-family="Arial, sans-serif" font-size="11" fill="#637083" text-anchor="start" font-weight="normal">2026-12-24</text>
-<text x="866.0" y="431" font-family="Arial, sans-serif" font-size="11" fill="#637083" text-anchor="end" font-weight="normal">2026-12-25</text>
+<text x="354.87925410268656" y="431" font-family="Arial, sans-serif" font-size="11" fill="#637083" text-anchor="start" font-weight="normal">2026-12-23</text>
+<text x="698.2252167575582" y="431" font-family="Arial, sans-serif" font-size="11" fill="#637083" text-anchor="start" font-weight="normal">2026-12-25</text>
+<text x="866.0" y="431" font-family="Arial, sans-serif" font-size="11" fill="#637083" text-anchor="end" font-weight="normal">2026-12-26</text>
 <text x="28" y="462" font-family="Arial, sans-serif" font-size="12" fill="#637083" text-anchor="start" font-weight="normal">Initial counts are a baseline, not new downloads. Intervals may span multiple days.</text>
 <text x="28" y="478" font-family="Arial, sans-serif" font-size="12" fill="#637083" text-anchor="start" font-weight="normal">Counts are files, not unique users or complete dataset downloads.</text>
 </svg>
